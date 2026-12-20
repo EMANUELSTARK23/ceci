@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Mi Ceci, la mejor mamá del mundo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e6dde8;
+      font-family: 'Inter', sans-serif;
+      color: #f8f1ff;
+      user-select: none;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    .glass {
+      background: rgba(18, 10, 22, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .font-romantic {
+      font-family: 'Dancing Script', cursive;
+    }
+    .btn-pill {
+      transition: all 0.25s ease;
+    }
+    .btn-pill:hover {
+      background: rgba(217, 119, 6, 0.28);
+      border-color: rgba(253, 230, 138, 0.6);
+      transform: translateY(-1px);
+    }
+    .arrow-btn {
+      transition: all 0.25s ease;
+    }
+    .arrow-btn:hover {
+      background: rgba(217, 119, 6, 0.35);
+      transform: translateY(-50%) scale(1.08);
+    }
+    #ui-layer {
+      transition: opacity 0.35s ease;
+    }
+    #ui-layer.ui-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Botón flotante para ocultar/mostrar la interfaz (solo ojito dibujado) -->
+  <button id="toggle-ui-btn" aria-label="Ocultar o mostrar interfaz" class="glass btn-pill fixed top-4 right-4 z-30 w-10 h-10 rounded-full text-amber-100 flex items-center justify-center cursor-pointer">
+    <svg id="eye-open-icon" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" />
+      <circle cx="12" cy="12" r="2.7" />
+    </svg>
+    <svg id="eye-closed-icon" viewBox="0 0 24 24" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5c2.2 3 5.2 4.5 9 4.5s6.8-1.5 9-4.5" />
+      <path d="M7.5 14l-1.5 2.5" />
+      <path d="M12 15v2.8" />
+      <path d="M16.5 14l1.5 2.5" />
+    </svg>
+  </button>
+
+  <!-- Capa de interfaz -->
+  <div id="ui-layer" class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+    <!-- Encabezado simple -->
+    <div class="pointer-events-auto max-w-md glass rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3">
+      <h1 class="font-romantic text-2xl sm:text-3xl text-amber-200 leading-tight">Para Mi Ceci 🖤</h1>
+    </div>
+
+    <!-- Tarjeta flotante de frase -->
+    <div id="phrase-card" class="pointer-events-auto mx-auto mb-auto mt-4 glass rounded-2xl px-5 py-3 max-w-sm text-center opacity-0 translate-y-2 transition-all duration-300 hidden">
+      <p id="phrase-index" class="text-[10px] uppercase tracking-widest text-amber-300/80 mb-1"></p>
+      <p id="phrase-text" class="font-romantic text-2xl text-amber-100 leading-snug">Eres la mejor mamá, Mi Ceci</p>
+    </div>
+
+    <!-- Tarjeta flotante de frase -->
+    <div id="phrase-card" class="pointer-events-auto mx-auto mb-auto mt-4 glass rounded-2xl px-5 py-3 max-w-sm text-center opacity-0 translate-y-2 transition-all duration-300 hidden">
+      <p id="phrase-index" class="text-[10px] uppercase tracking-widest text-amber-300/80 mb-1"></p>
+      <p id="phrase-text" class="font-romantic text-2xl text-amber-100 leading-snug">Eres la mejor mamá</p>
+    </div>
+
+    <!-- Flechas izquierda / derecha -->
+    <button id="prev-flower" aria-label="Orquídea anterior" class="arrow-btn pointer-events-auto fixed left-3 sm:left-5 top-1/2 -translate-y-1/2 glass w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-amber-100 text-lg sm:text-xl cursor-pointer">
+      ‹
+    </button>
+    <button id="next-flower" aria-label="Siguiente orquídea" class="arrow-btn pointer-events-auto fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 glass w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-amber-100 text-lg sm:text-xl cursor-pointer">
+      ›
+    </button>
+
+    <!-- Barra inferior -->
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3 mx-auto glass rounded-full px-3 py-2 sm:px-5 sm:py-2.5">
+      <div class="flex items-center gap-2">
+        <button id="toggle-rotate" class="btn-pill px-3 py-1.5 rounded-full text-xs sm:text-sm border border-amber-300/20 text-amber-100 cursor-pointer">
+          ⏸ Pausar giro
+        </button>
+        <input id="speed-slider" type="range" min="0" max="0.01" step="0.0002" value="0.0024" title="Velocidad de giro" class="w-16 sm:w-20 accent-amber-400 cursor-pointer" />
+      </div>
+      <button id="reset-view" class="btn-pill px-3 py-1.5 rounded-full text-xs sm:text-sm border border-amber-300/20 text-amber-100 cursor-pointer">
+        ↺ Reset vista
+      </button>
+      <div class="flex items-center gap-2">
+        <button id="play-pause-audio" class="btn-pill px-3 py-1.5 rounded-full text-xs sm:text-sm border border-amber-300/20 text-amber-100 cursor-pointer">
+          ▶ Música
+        </button>
+        <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.7" title="Volumen" class="w-16 sm:w-20 accent-amber-400 cursor-pointer" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio: coloca tu canción en musica/cancion.mp3 -->
+  <audio id="bg-audio" src="musica/cancion.mp3" loop preload="auto"></audio>
+
+  <!-- Modal para ampliar foto al hacer clic -->
+  <div id="photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="relative max-w-md w-full glass rounded-3xl p-4 sm:p-5 flex flex-col items-center">
+      <button id="close-photo-modal" aria-label="Cerrar foto" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-amber-900/70 hover:bg-amber-700/80 text-amber-100 flex items-center justify-center text-lg cursor-pointer transition">
+        ×
+      </button>
+      <img id="modal-photo-img" src="" alt="Foto ampliada" class="w-full max-h-[65vh] object-contain rounded-2xl mb-3 bg-black/40" />
+      <p id="modal-photo-caption" class="font-romantic text-2xl sm:text-3xl text-amber-100 text-center">Para Mi Ceci 🖤</p>
+    </div>
+  </div>
+
+  <script>
+    const MOM_PHRASES = [
+      'Eres la mejor mamá, Mi Ceci',
+      'Muchas gracias por ser mi mamá',
+      'Te amo muchísimo, Mi Ceci',
+      'Gracias por todo tu amor',
+      'Eres mi ejemplo a seguir',
+      'No sé qué haría sin ti, Mi Ceci',
+      'Gracias por estar siempre',
+      'Eres mi reina y mi orgullo',
+      'Tu abrazo es mi lugar seguro',
+      'Te amo hoy y siempre, Mi Ceci',
+      'Gracias por nunca soltarme',
+      'Eres la mejor del mundo'
+    ];
+
+    let scene, camera, renderer, controls;
+    let bouquetGroup, starField, galleryGroup;
+    let flowerTargets = [];
+    let currentFlowerIndex = -1;
+    let autoRotate = true;
+    let rotateSpeed = 0.0024;
+    let isCameraAnimating = false;
+    let targetCamPos = new THREE.Vector3();
+    let targetLookAt = new THREE.Vector3();
+    let defaultCamPos = new THREE.Vector3(0, 3.0, 12.2);
+    let defaultTarget = new THREE.Vector3(0, 1.8, 0);
+
+    let ambientCtx = null;
+    let ambientPlaying = false;
+    let ambientInterval = null;
+    const audioEl = document.getElementById('bg-audio');
+    let clickableItems = [];
+    let raycaster = new THREE.Raycaster();
+    let pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let solarSystemGroup = null;
+    let solarPlanets = [];
+    let galleryPhotoMeshes = [];
+    let starFieldMat = null;
+    let fadeMaterials = [];
+    let libraMaterials = [];
+    let teAmoMaterials = [];
+    let solarMaterials = [];
+
+    function init() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xe6dde8);
+
+      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.copy(defaultCamPos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 1.2;
+      controls.maxDistance = 65;
+      controls.target.copy(defaultTarget);
+
+      controls.addEventListener('start', () => {
+        isCameraAnimating = false;
+      });
+
+      // Iluminación cálida para resaltar el terciopelo negro/ciruela de las orquídeas
+      scene.add(new THREE.AmbientLight(0xf3e8ff, 0.55));
+
+      const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+      keyLight.position.set(8, 12, 10);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0xd946ef, 0.65);
+      rimLight.position.set(-10, 6, -8);
+      scene.add(rimLight);
+
+      const warmRim = new THREE.PointLight(0xfbbf24, 0.9, 25);
+      warmRim.position.set(0, 4, 6);
+      scene.add(warmRim);
+
+      bouquetGroup = new THREE.Group();
+      scene.add(bouquetGroup);
+
+      buildOrchidBouquet();
+      buildPhotoCarousel();
+      createStars();
+      setupUIEvents();
+
+      window.addEventListener('resize', onWindowResize);
+      animate();
+    }
+
+    // Textura aterciopelada negra con frases doradas para que resalte sobre el fondo claro
+    function createBlackOrchidPetalTexture(variant) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+
+      const palettes = [
+        ['#060508', '#0d0b12', '#171320'],
+        ['#040406', '#0a090e', '#14101b'],
+        ['#07060a', '#100d15', '#1c1524']
+      ];
+      const pal = palettes[variant % palettes.length];
+      const grad = ctx.createRadialGradient(512, 860, 40, 512, 420, 760);
+      grad.addColorStop(0, pal[2]);
+      grad.addColorStop(0.5, pal[1]);
+      grad.addColorStop(1, pal[0]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      // Vetas sutiles ahumadas desde la base del pétalo
+      ctx.save();
+      ctx.strokeStyle = 'rgba(180, 160, 200, 0.09)';
+      ctx.lineWidth = 3;
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(512, 980);
+        ctx.quadraticCurveTo(512 + i * 38, 600, 512 + i * 75, 40);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const textColors = ['#fde68a', '#fcd34d', '#f5d0fe', '#fef3c7', '#e9d5ff'];
+      ctx.font = 'italic 600 32px "Dancing Script", cursive';
+      ctx.textBaseline = 'middle';
+
+      let y = 26;
+      let row = 0;
+      while (y < 1024) {
+        let x = (row % 2 === 0) ? -20 : -90;
+        while (x < 1060) {
+          const phrase = MOM_PHRASES[(row * 2 + Math.floor(x / 210) + variant) % MOM_PHRASES.length];
+          ctx.fillStyle = textColors[(row + Math.floor(x / 180)) % textColors.length];
+          ctx.fillText(phrase, x, y);
+          x += ctx.measureText(phrase).width + 26;
+        }
+        y += 42;
+        row++;
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    }
+
+    function createStemTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createLinearGradient(0, 256, 0, 0);
+      g.addColorStop(0, '#132414');
+      g.addColorStop(1, '#2d4c26');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 256);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Pétalo ancho y redondeado típico de orquídea Phalaenopsis
+    function createOrchidPetalGeo(width, height, curveAmount) {
+      const geo = new THREE.PlaneGeometry(width, height, 28, 28);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const u = pos.getX(i) / (width * 0.5);
+        const v = Math.max(0, Math.min(1, (pos.getY(i) + height * 0.5) / height));
+        const shape = Math.sin(Math.pow(v, 0.55) * Math.PI);
+        const x = u * (width * 0.5) * (0.18 + 0.92 * shape);
+        const y = v * height;
+        const cup = (u * u) * curveAmount * Math.sin(v * Math.PI);
+        const arch = -Math.pow(v, 1.8) * (curveAmount * 0.85);
+        pos.setXYZ(i, x, y, arch + cup);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createOrchidHead(variant) {
+      const head = new THREE.Group();
+      const tex = createBlackOrchidPetalTexture(variant);
+      const petalMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.48,
+        metalness: 0.08,
+        emissive: new THREE.Color(0x14081d),
+        emissiveIntensity: 0.22,
+        side: THREE.DoubleSide
+      });
+
+      // 3 sépalos (arriba y dos abajo en ángulo)
+      const sepalGeo = createOrchidPetalGeo(0.95, 1.42, 0.22);
+      const topSepal = new THREE.Mesh(sepalGeo, petalMat);
+      topSepal.rotation.x = -0.18;
+      head.add(topSepal);
+
+      const leftSepal = new THREE.Mesh(sepalGeo, petalMat);
+      leftSepal.rotation.z = 2.25;
+      leftSepal.rotation.x = -0.12;
+      head.add(leftSepal);
+
+      const rightSepal = new THREE.Mesh(sepalGeo, petalMat);
+      rightSepal.rotation.z = -2.25;
+      rightSepal.rotation.x = -0.12;
+      head.add(rightSepal);
+
+      // 2 pétalos laterales anchos (alas características de la orquídea)
+      const wingGeo = createOrchidPetalGeo(1.45, 1.38, 0.26);
+      const leftWing = new THREE.Mesh(wingGeo, petalMat);
+      leftWing.rotation.z = 1.45;
+      leftWing.position.z = 0.08;
+      leftWing.rotation.x = 0.08;
+      head.add(leftWing);
+
+      const rightWing = new THREE.Mesh(wingGeo, petalMat);
+      rightWing.rotation.z = -1.45;
+      rightWing.position.z = 0.08;
+      rightWing.rotation.x = 0.08;
+      head.add(rightWing);
+
+      // Labelo central en forma de copa aterciopelada negra (como en la foto de referencia)
+      const lipMat = new THREE.MeshStandardMaterial({
+        color: 0x0b090e,
+        emissive: 0x1a0b24,
+        emissiveIntensity: 0.35,
+        roughness: 0.42,
+        metalness: 0.1
+      });
+      const lip = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), lipMat);
+      lip.scale.set(1.05, 0.9, 1.15);
+      lip.position.set(0, -0.18, 0.22);
+      head.add(lip);
+
+      // Puntito cálido dorado en el centro interior del labelo
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a })
+      );
+      core.position.set(0, -0.14, 0.44);
+      head.add(core);
+
+      return head;
+    }
+
+    function buildOrchidBouquet() {
+      const stemMat = new THREE.MeshStandardMaterial({
+        map: createStemTexture(),
+        roughness: 0.65,
+        metalness: 0.05
+      });
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0x1a331c,
+        roughness: 0.55,
+        metalness: 0.05,
+        side: THREE.DoubleSide
+      });
+
+      const leafGeo = createOrchidPetalGeo(1.05, 2.35, 0.35);
+
+      const configs = [
+        { tx: 0, ty: 3.6, tz: 0, bx: 0, bz: 0 }
+      ];
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        configs.push({
+          tx: Math.cos(a) * 1.9,
+          ty: 2.7 + (i % 2) * 0.25,
+          tz: Math.sin(a) * 1.9,
+          bx: Math.cos(a) * 0.14,
+          bz: Math.sin(a) * 0.14
+        });
+      }
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        configs.push({
+          tx: Math.cos(a) * 3.35,
+          ty: 1.65 + (i % 2) * 0.3,
+          tz: Math.sin(a) * 3.35,
+          bx: Math.cos(a) * 0.26,
+          bz: Math.sin(a) * 0.26
+        });
+      }
+
+      configs.forEach((cfg, idx) => {
+        const p0 = new THREE.Vector3(cfg.bx, -2.5, cfg.bz);
+        const p1 = new THREE.Vector3(cfg.bx * 1.2, -1.0, cfg.bz * 1.2);
+        const p2 = new THREE.Vector3(cfg.tx * 0.6, cfg.ty * 0.48, cfg.tz * 0.6);
+        const p3 = new THREE.Vector3(cfg.tx, cfg.ty, cfg.tz);
+
+        const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+        const stem = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.06, 10, false), stemMat);
+        bouquetGroup.add(stem);
+
+        if (idx % 2 === 0) {
+          const leaf = new THREE.Mesh(leafGeo, leafMat);
+          leaf.position.copy(curve.getPoint(0.45));
+          leaf.rotation.y = Math.atan2(cfg.tx, cfg.tz) + 0.5;
+          leaf.rotation.x = 0.65;
+          bouquetGroup.add(leaf);
+        }
+
+        const head = createOrchidHead(idx);
+        head.position.copy(p3);
+        const dir = new THREE.Vector3(cfg.tx, cfg.ty * 0.35, cfg.tz).normalize();
+        if (dir.lengthSq() < 0.001) dir.set(0, 0.2, 1).normalize();
+        head.lookAt(p3.clone().add(dir));
+        bouquetGroup.add(head);
+
+        flowerTargets.push({
+          position: p3.clone(),
+          phrase: MOM_PHRASES[idx % MOM_PHRASES.length]
+        });
+      });
+
+      // Listón y moño azul elegante en la base del ramo
+      const blueRibbonMat = new THREE.MeshStandardMaterial({
+        color: 0x2563eb,
+        emissive: 0x1e3a8a,
+        emissiveIntensity: 0.25,
+        roughness: 0.35,
+        metalness: 0.25
+      });
+      const blueTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x60a5fa,
+        emissive: 0x1d4ed8,
+        emissiveIntensity: 0.28,
+        roughness: 0.25,
+        metalness: 0.35
+      });
+
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.12, 18, 42), blueRibbonMat);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = -1.35;
+      bouquetGroup.add(band);
+
+      const bandTrim = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.03, 12, 42), blueTrimMat);
+      bandTrim.rotation.x = Math.PI / 2;
+      bandTrim.position.y = -1.35;
+      bouquetGroup.add(bandTrim);
+
+      const bow = new THREE.Group();
+      bow.position.set(0, -1.35, 0.8);
+      bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), blueTrimMat));
+
+      const loopL = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 14, 28), blueRibbonMat);
+      loopL.position.set(-0.32, 0.08, -0.02);
+      loopL.scale.set(1.25, 0.78, 0.65);
+      loopL.rotation.z = 0.28;
+      bow.add(loopL);
+
+      const loopR = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 14, 28), blueRibbonMat);
+      loopR.position.set(0.32, 0.08, -0.02);
+      loopR.scale.set(1.25, 0.78, 0.65);
+      loopR.rotation.z = -0.28;
+      bow.add(loopR);
+
+      const tailL = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.08, -0.05, 0),
+        new THREE.Vector3(-0.26, -0.52, 0.08),
+        new THREE.Vector3(-0.4, -1.1, 0.12)
+      ]);
+      const tailR = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.08, -0.05, 0),
+        new THREE.Vector3(0.26, -0.52, 0.08),
+        new THREE.Vector3(0.4, -1.1, 0.12)
+      ]);
+      bow.add(new THREE.Mesh(new THREE.TubeGeometry(tailL, 14, 0.06, 8, false), blueRibbonMat));
+      bow.add(new THREE.Mesh(new THREE.TubeGeometry(tailR, 14, 0.06, 8, false), blueRibbonMat));
+      bouquetGroup.add(bow);
+
+      buildLibraConstellation();
+      buildTeAmoCeci3D();
+      buildSolarSystem();
+    }
+
+    // Constelación de Libra según la imagen de referencia (sin fecha, en negro)
+    function buildLibraConstellation() {
+      const group = new THREE.Group();
+      const stars = [
+        [-0.3, 3.8, 0],   // 0: estrella superior
+        [-1.3, 1.3, 0],   // 1: media izquierda
+        [-3.4, 0.3, 0],   // 2: extremo izquierdo
+        [2.6, 1.9, 0],    // 3: derecha superior (junto a la luna)
+        [2.0, -1.6, 0],   // 4: derecha inferior
+        [-0.2, -2.7, 0],  // 5: base media
+        [-0.1, -3.9, 0]   // 6: punta inferior
+      ];
+      const edges = [
+        [2, 1], [1, 0], // brazo izquierdo
+        [0, 3], [3, 4], [0, 4], // triángulo derecho
+        [4, 5], [5, 6]  // colita inferior
+      ];
+
+      const starPos = new Float32Array(stars.length * 3);
+      stars.forEach((s, i) => {
+        starPos[i * 3] = s[0];
+        starPos[i * 3 + 1] = s[1];
+        starPos[i * 3 + 2] = s[2];
+      });
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const libraStarMat = new THREE.PointsMaterial({
+        color: 0x0a0a0c,
+        size: 1.1,
+        transparent: true,
+        opacity: 0
+      });
+      libraMaterials.push({ mat: libraStarMat, maxOpacity: 0.95 });
+      group.add(new THREE.Points(starGeo, libraStarMat));
+
+      const linePos = new Float32Array(edges.length * 6);
+      edges.forEach((e, i) => {
+        const a = stars[e[0]], b = stars[e[1]];
+        linePos[i * 6] = a[0]; linePos[i * 6 + 1] = a[1]; linePos[i * 6 + 2] = a[2];
+        linePos[i * 6 + 3] = b[0]; linePos[i * 6 + 4] = b[1]; linePos[i * 6 + 5] = b[2];
+      });
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+      const libraLineMat = new THREE.LineBasicMaterial({
+        color: 0x111115,
+        transparent: true,
+        opacity: 0
+      });
+      libraMaterials.push({ mat: libraLineMat, maxOpacity: 0.88 });
+      group.add(new THREE.LineSegments(lineGeo, libraLineMat));
+
+      // Pequeño Saturno decorativo a la izquierda (en negro)
+      const saturn = new THREE.Group();
+      saturn.position.set(-2.5, 2.4, 0.2);
+      saturn.rotation.z = 0.45;
+      const satBodyMat = new THREE.MeshBasicMaterial({ color: 0x111115, transparent: true, opacity: 0 });
+      libraMaterials.push({ mat: satBodyMat, maxOpacity: 1 });
+      saturn.add(new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 16, 16),
+        satBodyMat
+      ));
+      const satRingMat = new THREE.MeshBasicMaterial({ color: 0x26262e, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+      libraMaterials.push({ mat: satRingMat, maxOpacity: 1 });
+      const satRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.95, 24),
+        satRingMat
+      );
+      satRing.rotation.x = Math.PI * 0.42;
+      saturn.add(satRing);
+      group.add(saturn);
+
+      // Pequeña luna creciente a la derecha (en negro)
+      const moonCanvas = document.createElement('canvas');
+      moonCanvas.width = 128;
+      moonCanvas.height = 128;
+      const mctx = moonCanvas.getContext('2d');
+      mctx.fillStyle = '#0a0a0c';
+      mctx.font = 'bold 86px serif';
+      mctx.textAlign = 'center';
+      mctx.textBaseline = 'middle';
+      mctx.fillText('☽', 64, 68);
+      const moonSpriteMat = new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(moonCanvas),
+        transparent: true,
+        opacity: 0
+      });
+      libraMaterials.push({ mat: moonSpriteMat, maxOpacity: 1 });
+      const moonSprite = new THREE.Sprite(moonSpriteMat);
+      moonSprite.scale.set(1.5, 1.5, 1);
+      moonSprite.position.set(3.9, 1.9, 0.2);
+      group.add(moonSprite);
+
+      // Etiqueta sin fecha (en negro)
+      const labelCanvas = document.createElement('canvas');
+      labelCanvas.width = 512;
+      labelCanvas.height = 128;
+      const lctx = labelCanvas.getContext('2d');
+      lctx.fillStyle = '#0a0a0c';
+      lctx.font = '600 46px "Dancing Script", cursive';
+      lctx.textAlign = 'center';
+      lctx.textBaseline = 'middle';
+      lctx.fillText('Libra • Mi Ceci', 256, 64);
+      const labelTex = new THREE.CanvasTexture(labelCanvas);
+      const labelSpriteMat = new THREE.SpriteMaterial({
+        map: labelTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+      libraMaterials.push({ mat: labelSpriteMat, maxOpacity: 1 });
+      const labelSprite = new THREE.Sprite(labelSpriteMat);
+      labelSprite.scale.set(9.5, 2.4, 1);
+      labelSprite.position.set(0, -5.6, 0);
+      group.add(labelSprite);
+
+      group.position.set(0, 10.5, -24);
+      scene.add(group);
+
+      const hit = new THREE.Mesh(
+        new THREE.SphereGeometry(6.5, 12, 12),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.userData = {
+        group,
+        label: 'Libra • Mi Ceci',
+        phrase: 'Te mereces lo mejor del mundo, Mi Ceci 🖤',
+        camOffset: new THREE.Vector3(0, 0, 14)
+      };
+      group.add(hit);
+      clickableItems.push(hit);
+    }
+
+    // "TE AMO CECI" en 3D en negro, arriba del todo e interactivo
+    function buildTeAmoCeci3D() {
+      const group = new THREE.Group();
+      const textStrokes = {
+        T: [[[0, 1], [1, 1]], [[0.5, 1], [0.5, 0]]],
+        E: [[[0.95, 1], [0, 1]], [[0, 1], [0, 0]], [[0, 0], [0.95, 0]], [[0, 0.5], [0.75, 0.5]]],
+        A: [[[0, 0], [0.5, 1]], [[0.5, 1], [1, 0]], [[0.2, 0.42], [0.8, 0.42]]],
+        M: [[[0, 0], [0, 1]], [[0, 1], [0.5, 0.48]], [[0.5, 0.48], [1, 1]], [[1, 1], [1, 0]]],
+        O: [[[0.18, 1], [0.82, 1]], [[0.82, 1], [1, 0.72]], [[1, 0.72], [1, 0.28]], [[1, 0.28], [0.82, 0]], [[0.82, 0], [0.18, 0]], [[0.18, 0], [0, 0.28]], [[0, 0.28], [0, 0.72]], [[0, 0.72], [0.18, 1]]],
+        C: [[[0.95, 0.85], [0.75, 1]], [[0.75, 1], [0.22, 1]], [[0.22, 1], [0, 0.72]], [[0, 0.72], [0, 0.28]], [[0, 0.28], [0.22, 0]], [[0.22, 0], [0.75, 0]], [[0.75, 0], [0.95, 0.15]]],
+        I: [[[0.2, 1], [0.8, 1]], [[0.5, 1], [0.5, 0]], [[0.2, 0], [0.8, 0]]]
+      };
+
+      const fillMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0b0e,
+        emissive: 0x000000,
+        roughness: 0.35,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0
+      });
+      const starMat = new THREE.MeshBasicMaterial({ color: 0x1a1a22, transparent: true, opacity: 0 });
+      teAmoMaterials.push({ mat: fillMat, maxOpacity: 1 });
+      teAmoMaterials.push({ mat: starMat, maxOpacity: 1 });
+      const starGeo = new THREE.SphereGeometry(0.11, 8, 8);
+
+      function addLine(text, scale, yOffset, depth) {
+        const cw = 1.05 * scale, ch = 1.45 * scale, gap = 0.5 * scale;
+        const total = text.length * (cw + gap) - gap;
+        let cx = -total * 0.5;
+        const thick = 0.16 * scale;
+        for (let i = 0; i < text.length; i++) {
+          const strokes = textStrokes[text[i]];
+          if (strokes) {
+            strokes.forEach(s => {
+              const x1 = cx + s[0][0] * cw, y1 = yOffset + s[0][1] * ch;
+              const x2 = cx + s[1][0] * cw, y2 = yOffset + s[1][1] * ch;
+              const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(len + thick * 0.5, thick, depth), fillMat);
+              bar.position.set((x1 + x2) * 0.5, (y1 + y2) * 0.5, 0);
+              bar.rotation.z = Math.atan2(dy, dx);
+              group.add(bar);
+
+              const orb = new THREE.Mesh(starGeo, starMat);
+              orb.position.set(x1, y1, depth * 0.55);
+              group.add(orb);
+            });
+          }
+          cx += cw + gap;
+        }
+      }
+
+      addLine('TE AMO', 1.35, 1.35, 0.55);
+      addLine('CECI', 1.55, -1.35, 0.55);
+      group.position.set(0, 10.5, 24);
+      group.rotation.y = Math.PI;
+      scene.add(group);
+
+      const hit = new THREE.Mesh(
+        new THREE.BoxGeometry(12, 6, 3),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hit.userData = {
+        group,
+        label: 'Para Mi Ceci 🖤',
+        phrase: 'No podría tener mejor mamá. Gracias por todo tu amor y por estar siempre.',
+        camOffset: new THREE.Vector3(0, 0, -15)
+      };
+      group.add(hit);
+      clickableItems.push(hit);
+    }
+
+    // Sistema solar interactivo flotando más lejos del ramo
+    function buildSolarSystem() {
+      solarSystemGroup = new THREE.Group();
+      solarSystemGroup.position.set(-46, 12, -12);
+      solarSystemGroup.scale.setScalar(0.5);
+      solarSystemGroup.rotation.z = 0.18;
+      const sunMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0 });
+      solarMaterials.push({ mat: sunMat, maxOpacity: 1 });
+      const sun = new THREE.Mesh(
+        new THREE.SphereGeometry(2.0, 24, 24),
+        sunMat
+      );
+      solarSystemGroup.add(sun);
+
+      const defs = [
+        { r: 3.5, size: 0.24, color: 0x52525b, speed: 0.016, angle: 0.4 },
+        { r: 4.9, size: 0.36, color: 0xd97706, speed: 0.012, angle: 1.9 },
+        { r: 6.4, size: 0.42, color: 0x2563eb, speed: 0.009, angle: 3.1 },
+        { r: 8.0, size: 0.30, color: 0xdc2626, speed: 0.007, angle: 4.5 },
+        { r: 10.4, size: 0.82, color: 0xb45309, speed: 0.0045, angle: 0.8 },
+        { r: 13.0, size: 0.68, color: 0xca8a04, speed: 0.0032, angle: 2.6, hasRing: true },
+        { r: 15.5, size: 0.48, color: 0x0891b2, speed: 0.0022, angle: 5.2 },
+        { r: 17.6, size: 0.46, color: 0x4f46e5, speed: 0.0016, angle: 1.1 }
+      ];
+
+      defs.forEach(d => {
+        const orbitPts = [];
+        for (let i = 0; i <= 64; i++) {
+          const a = (i / 64) * Math.PI * 2;
+          orbitPts.push(new THREE.Vector3(Math.cos(a) * d.r, 0, Math.sin(a) * d.r));
+        }
+        const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPts);
+        const orbitMat = new THREE.LineBasicMaterial({
+          color: 0x1e1b4b,
+          transparent: true,
+          opacity: 0
+        });
+        solarMaterials.push({ mat: orbitMat, maxOpacity: 0.45 });
+        solarSystemGroup.add(new THREE.Line(orbitGeo, orbitMat));
+
+        const pMat = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0 });
+        solarMaterials.push({ mat: pMat, maxOpacity: 1 });
+        const pMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(d.size, 16, 16),
+          pMat
+        );
+        if (d.hasRing) {
+          const sRingMat = new THREE.MeshBasicMaterial({ color: 0x27272a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+          solarMaterials.push({ mat: sRingMat, maxOpacity: 1 });
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(d.size * 1.35, d.size * 2.1, 28),
+            sRingMat
+          );
+          ring.rotation.x = Math.PI * 0.42;
+          pMesh.add(ring);
+        }
+        solarSystemGroup.add(pMesh);
+        solarPlanets.push({ mesh: pMesh, radius: d.r, speed: d.speed, angle: d.angle });
+      });
+
+      const solarHit = new THREE.Mesh(
+        new THREE.SphereGeometry(14, 12, 12),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      solarHit.userData = {
+        group: solarSystemGroup,
+        label: 'Nuestro Universo 🖤',
+        phrase: 'De tanto universo, me tocó la mejor mamá de él 🖤',
+        camOffset: new THREE.Vector3(8, 6, 16)
+      };
+      solarSystemGroup.add(solarHit);
+      clickableItems.push(solarHit);
+
+      scene.add(solarSystemGroup);
+    }
+
+    // Crea un placeholder Polaroid elegante para las fotos de Mi Ceci
+    function createPlaceholderPolaroidTexture(caption) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#faf7f2';
+      ctx.fillRect(0, 0, 512, 600);
+
+      const grad = ctx.createLinearGradient(32, 32, 480, 480);
+      grad.addColorStop(0, '#18181b');
+      grad.addColorStop(1, '#3f3f46');
+      ctx.fillStyle = grad;
+      ctx.fillRect(32, 32, 448, 448);
+
+      ctx.fillStyle = 'rgba(253, 230, 138, 0.9)';
+      ctx.font = 'bold 56px "Dancing Script", cursive';
+      ctx.textAlign = 'center';
+      ctx.fillText('🖤', 256, 265);
+
+      ctx.fillStyle = '#18181b';
+      ctx.font = '600 32px "Dancing Script", cursive';
+      ctx.fillText(caption, 256, 545);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Carrusel circular de 10 fotos Polaroid alrededor de las orquídeas
+    function buildPhotoCarousel() {
+      galleryGroup = new THREE.Group();
+      const total = 10;
+      const radius = 14.5;
+
+      const photos = [
+        { src: 'fotos/1.jpg', caption: 'Siempre fuerte, Mi Ceci 🖤' },
+        { src: 'fotos/2.jpg', caption: 'La mejor mamá' },
+        { src: 'fotos/3.jpg', caption: 'Puro amor del bueno' },
+        { src: 'fotos/4.jpg', caption: 'Tardes dulces contigo' },
+        { src: 'fotos/5.jpg', caption: 'Mi astronauta favorita' },
+        { src: 'fotos/6.jpg', caption: 'La capitana de mi vida' },
+        { src: 'fotos/7.jpg', caption: 'Brillas más que las estrellas' },
+        { src: 'fotos/8.jpg', caption: 'Mi persona favorita' },
+        { src: 'fotos/9.jpg', caption: 'Nuestra familia 🖤' },
+        { src: 'fotos/10.jpg', caption: 'Te amo muchísimo, Mi Ceci' }
+      ];
+
+      for (let i = 0; i < total; i++) {
+        const angle = (i / total) * Math.PI * 2;
+        const item = photos[i];
+        const placeholderTex = createPlaceholderPolaroidTexture(item.caption);
+        const mat = new THREE.MeshBasicMaterial({
+          map: placeholderTex,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.0), mat);
+        const px = Math.cos(angle) * radius;
+        const py = 1.6 + Math.sin(angle * 2) * 0.9;
+        const pz = Math.sin(angle) * radius;
+        mesh.position.set(px, py, pz);
+        // Mira hacia afuera para que el texto y la foto se lean al derecho
+        mesh.lookAt(px * 2, py, pz * 2);
+        mesh.userData = {
+          caption: item.caption,
+          imageSrc: placeholderTex.image.toDataURL()
+        };
+        galleryGroup.add(mesh);
+        galleryPhotoMeshes.push(mesh);
+
+        // Carga automática de fotos/1.jpg ... fotos/12.jpg cuando las subas en VS Code / GitHub
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 600;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#faf7f2';
+          ctx.fillRect(0, 0, 512, 600);
+
+          const boxX = 32, boxY = 32, boxW = 448, boxH = 448;
+          const imgRatio = img.width / img.height;
+          let drawW = boxW, drawH = boxH, drawX = boxX, drawY = boxY;
+          if (imgRatio > 1) {
+            drawH = boxW / imgRatio;
+            drawY = boxY + (boxH - drawH) * 0.5;
+          } else {
+            drawW = boxH * imgRatio;
+            drawX = boxX + (boxW - drawW) * 0.5;
+          }
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+          ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+          ctx.fillStyle = '#18181b';
+          ctx.font = '600 30px "Dancing Script", cursive';
+          ctx.textAlign = 'center';
+          ctx.fillText(item.caption, 256, 545);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.needsUpdate = true;
+          mesh.material.map = tex;
+          mesh.material.needsUpdate = true;
+          mesh.userData.imageSrc = item.src;
+        };
+        img.src = item.src;
+      }
+
+      scene.add(galleryGroup);
+    }
+
+    function focusSpecialItem(data) {
+      const worldPos = new THREE.Vector3();
+      data.group.getWorldPosition(worldPos);
+      targetLookAt.copy(worldPos);
+      targetCamPos.copy(worldPos).add(data.camOffset);
+      isCameraAnimating = true;
+      currentFlowerIndex = -1;
+
+      const card = document.getElementById('phrase-card');
+      document.getElementById('phrase-index').textContent = data.label;
+      document.getElementById('phrase-text').textContent = data.phrase;
+      card.classList.remove('hidden');
+      requestAnimationFrame(() => card.classList.remove('opacity-0', 'translate-y-2'));
+    }
+
+    function createStars() {
+      const count = 1800;
+      const pos = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const pal = [new THREE.Color(0x3b82f6), new THREE.Color(0x60a5fa), new THREE.Color(0xd97706), new THREE.Color(0x7e22ce)];
+      for (let i = 0; i < count; i++) {
+        const r = 20 + Math.random() * 58;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        pos[i * 3 + 1] = r * Math.cos(phi);
+        pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        const c = pal[Math.floor(Math.random() * pal.length)];
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      starFieldMat = new THREE.PointsMaterial({ size: 0.32, vertexColors: true, transparent: true, opacity: 0 });
+      starField = new THREE.Points(geo, starFieldMat);
+      scene.add(starField);
+    }
+
+    function updateUniverseVisibility() {
+      const dist = camera.position.distanceTo(defaultTarget);
+      const blend = Math.max(0, Math.min(1, (dist - 15) / 10));
+
+      galleryPhotoMeshes.forEach(mesh => {
+        mesh.material.opacity = blend * 0.96;
+        mesh.visible = blend > 0.01;
+      });
+
+      if (starFieldMat) {
+        starFieldMat.opacity = blend * 0.72;
+      }
+
+      libraMaterials.forEach(item => { item.mat.opacity = blend * item.maxOpacity; });
+      teAmoMaterials.forEach(item => { item.mat.opacity = blend * item.maxOpacity; });
+      solarMaterials.forEach(item => { item.mat.opacity = blend * item.maxOpacity; });
+    }
+
+    function focusFlower(index) {
+      if (!flowerTargets.length) return;
+      currentFlowerIndex = (index + flowerTargets.length) % flowerTargets.length;
+      const f = flowerTargets[currentFlowerIndex];
+      const worldPos = f.position.clone().applyMatrix4(bouquetGroup.matrixWorld);
+      const dir = worldPos.clone().sub(new THREE.Vector3(0, worldPos.y * 0.6, 0)).normalize();
+      if (dir.lengthSq() < 0.001) dir.set(0, 0.2, 1).normalize();
+
+      targetLookAt.copy(worldPos);
+      targetCamPos.copy(worldPos).addScaledVector(dir, 3.8).add(new THREE.Vector3(0, 0.5, 0));
+      isCameraAnimating = true;
+
+      const card = document.getElementById('phrase-card');
+      document.getElementById('phrase-index').textContent = `Orquídea ${currentFlowerIndex + 1} de ${flowerTargets.length}`;
+      document.getElementById('phrase-text').textContent = f.phrase;
+      card.classList.remove('hidden');
+      requestAnimationFrame(() => card.classList.remove('opacity-0', 'translate-y-2'));
+    }
+
+    function resetView() {
+      targetCamPos.copy(defaultCamPos);
+      targetLookAt.copy(defaultTarget);
+      isCameraAnimating = true;
+      currentFlowerIndex = -1;
+      const card = document.getElementById('phrase-card');
+      card.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => card.classList.add('hidden'), 280);
+    }
+
+    function startAmbient() {
+      if (!ambientCtx) ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ambientCtx.state === 'suspended') ambientCtx.resume();
+      const notes = [261.63, 293.66, 329.63, 392.00, 440.00];
+      let step = 0;
+      ambientPlaying = true;
+      ambientInterval = setInterval(() => {
+        if (!ambientPlaying) return;
+        const osc = ambientCtx.createOscillator();
+        const gain = ambientCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = notes[step % notes.length];
+        gain.gain.setValueAtTime(0.001, ambientCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.05, ambientCtx.currentTime + 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ambientCtx.currentTime + 2.4);
+        osc.connect(gain);
+        gain.connect(ambientCtx.destination);
+        osc.start();
+        osc.stop(ambientCtx.currentTime + 2.5);
+        step++;
+      }, 1700);
+    }
+
+    function stopAmbient() {
+      ambientPlaying = false;
+      if (ambientInterval) clearInterval(ambientInterval);
+      ambientInterval = null;
+    }
+
+    function setupUIEvents() {
+      document.getElementById('prev-flower').addEventListener('click', () => focusFlower(currentFlowerIndex <= 0 ? flowerTargets.length - 1 : currentFlowerIndex - 1));
+      document.getElementById('next-flower').addEventListener('click', () => focusFlower(currentFlowerIndex + 1));
+      document.getElementById('reset-view').addEventListener('click', resetView);
+
+      const rotateBtn = document.getElementById('toggle-rotate');
+      rotateBtn.addEventListener('click', () => {
+        autoRotate = !autoRotate;
+        rotateBtn.textContent = autoRotate ? '⏸ Pausar giro' : '▶ Girar';
+      });
+      document.getElementById('speed-slider').addEventListener('input', e => rotateSpeed = parseFloat(e.target.value));
+
+      const uiLayer = document.getElementById('ui-layer');
+      const eyeOpen = document.getElementById('eye-open-icon');
+      const eyeClosed = document.getElementById('eye-closed-icon');
+      document.getElementById('toggle-ui-btn').addEventListener('click', () => {
+        const hidden = uiLayer.classList.toggle('ui-hidden');
+        eyeOpen.classList.toggle('hidden', hidden);
+        eyeClosed.classList.toggle('hidden', !hidden);
+      });
+
+      const playBtn = document.getElementById('play-pause-audio');
+      const volSlider = document.getElementById('volume-slider');
+      audioEl.volume = parseFloat(volSlider.value);
+      volSlider.addEventListener('input', e => audioEl.volume = parseFloat(e.target.value));
+
+      playBtn.addEventListener('click', () => {
+        if (audioEl.paused) {
+          audioEl.play().then(() => playBtn.textContent = '⏸ Música').catch(() => {
+            if (ambientPlaying) {
+              stopAmbient();
+              playBtn.textContent = '▶ Música';
+            } else {
+              startAmbient();
+              playBtn.textContent = '⏸ Música';
+            }
+          });
+        } else {
+          audioEl.pause();
+          playBtn.textContent = '▶ Música';
+        }
+      });
+
+      // Interacción con clic sobre "TE AMO CECI" y la constelación de Libra
+      const photoModal = document.getElementById('photo-modal');
+      const modalImg = document.getElementById('modal-photo-img');
+      const modalCaption = document.getElementById('modal-photo-caption');
+      const closePhotoModal = () => {
+        photoModal.classList.add('hidden');
+        photoModal.classList.remove('flex');
+      };
+      document.getElementById('close-photo-modal').addEventListener('click', closePhotoModal);
+      photoModal.addEventListener('click', e => {
+        if (e.target === photoModal) closePhotoModal();
+      });
+
+      renderer.domElement.addEventListener('pointerdown', e => {
+        pointerDownPos.x = e.clientX;
+        pointerDownPos.y = e.clientY;
+      });
+      renderer.domElement.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const photoHits = raycaster.intersectObjects(galleryPhotoMeshes, false);
+        if (photoHits.length > 0) {
+          const data = photoHits[0].object.userData;
+          modalImg.src = data.imageSrc;
+          modalCaption.textContent = data.caption || 'Para Mi Ceci 🖤';
+          photoModal.classList.remove('hidden');
+          photoModal.classList.add('flex');
+          return;
+        }
+
+        const hits = raycaster.intersectObjects(clickableItems, false);
+        if (hits.length > 0) {
+          focusSpecialItem(hits[0].object.userData);
+        }
+      });
+      renderer.domElement.addEventListener('pointermove', e => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const photoHits = raycaster.intersectObjects(galleryPhotoMeshes, false);
+        const hits = raycaster.intersectObjects(clickableItems, false);
+        renderer.domElement.style.cursor = (photoHits.length > 0 || hits.length > 0) ? 'pointer' : 'grab';
+      });
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (autoRotate && !isCameraAnimating) bouquetGroup.rotation.y += rotateSpeed;
+      if (galleryGroup) galleryGroup.rotation.y += 0.0008;
+      solarPlanets.forEach(p => {
+        p.angle += p.speed;
+        p.mesh.position.set(Math.cos(p.angle) * p.radius, 0, Math.sin(p.angle) * p.radius);
+      });
+      if (isCameraAnimating) {
+        camera.position.lerp(targetCamPos, 0.06);
+        controls.target.lerp(targetLookAt, 0.08);
+        if (camera.position.distanceTo(targetCamPos) < 0.05) isCameraAnimating = false;
+      }
+      controls.update();
+      updateUniverseVisibility();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
